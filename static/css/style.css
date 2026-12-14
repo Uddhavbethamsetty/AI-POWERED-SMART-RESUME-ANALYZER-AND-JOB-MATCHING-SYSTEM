@@ -1,0 +1,193 @@
+:root {
+  --brand-gradient: linear-gradient(135deg, #2563eb 0%, #4f46e5 55%, #0ea5e9 100%);
+  --surface-card: #ffffff;
+  --surface-bg: #f4f7fb;
+}
+
+[data-bs-theme="dark"] {
+  --surface-card: #161b26;
+  --surface-bg: #0d1117;
+}
+
+body {
+  background-color: var(--surface-bg);
+  font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+.max-w-1400 {
+  max-width: 1400px;
+}
+
+.glass-nav {
+  background-color: rgba(var(--bs-body-bg-rgb), 0.9);
+  backdrop-filter: blur(10px);
+}
+
+.brand-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--brand-gradient);
+  color: #fff;
+  font-size: 1rem;
+}
+
+.hero-banner {
+  background: var(--brand-gradient);
+}
+
+.card {
+  background-color: var(--surface-card);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.kpi-card:hover {
+  transform: translateY(-2px);
+}
+
+.kpi-icon {
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.3rem;
+}
+
+.drop-zone {
+  border: 2px dashed rgba(37, 99, 235, 0.35);
+  background-color: rgba(37, 99, 235, 0.03);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.drop-zone:hover,
+.drop-zone.drag-over {
+  border-color: #2563eb;
+  background-color: rgba(37, 99, 235, 0.09);
+}
+
+.avatar-circle {
+  width: 54px;
+  height: 54px;
+  border-radius: 16px;
+  background: var(--brand-gradient);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.6rem;
+}
+
+.xsmall {
+  font-size: 0.75rem;
+}
+
+.raw-text-box {
+  max-height: 380px;
+  overflow-y: auto;
+  background-color: rgba(var(--bs-tertiary-bg-rgb), 0.8);
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.chart-box-sm {
+  position: relative;
+  height: 220px;
+}
+
+.chart-box-md {
+  position: relative;
+  height: 290px;
+}
+
+/* Skill Badges (Green = Matching, Red = Missing, Blue = Recommended) */
+.skill-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.38rem 0.72rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.skill-pill-green {
+  background-color: rgba(25, 135, 84, 0.14);
+  color: #198754;
+  border: 1px solid rgba(25, 135, 84, 0.35);
+}
+
+.skill-pill-red {
+  background-color: rgba(220, 53, 69, 0.14);
+  color: #dc3545;
+  border: 1px solid rgba(220, 53, 69, 0.35);
+}
+
+.skill-pill-blue {
+  background-color: rgba(13, 110, 253, 0.14);
+  color: #0d6efd;
+  border: 1px solid rgba(13, 110, 253, 0.35);
+}
+
+[data-bs-theme="dark"] .skill-pill-green {
+  color: #6ee7b7;
+}
+[data-bs-theme="dark"] .skill-pill-red {
+  color: #fca5a5;
+}
+[data-bs-theme="dark"] .skill-pill-blue {
+  color: #93c5fd;
+}
+
+.skill-card-green {
+  border-top: 4px solid #198754 !important;
+}
+.skill-card-red {
+  border-top: 4px solid #dc3545 !important;
+}
+.skill-card-blue {
+  border-top: 4px solid #0d6efd !important;
+}
+
+.match-highlight-card {
+  border-top: 4px solid #2563eb !important;
+}
+
+.loading-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(4px);
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.loading-card {
+  background: var(--surface-card);
+  max-width: 380px;
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.fade-in-up {
+  animation: fadeInUp 0.35s ease-out;
+}

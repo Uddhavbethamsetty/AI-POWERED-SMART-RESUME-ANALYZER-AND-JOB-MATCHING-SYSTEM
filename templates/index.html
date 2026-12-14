@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI-Powered Smart Resume Analyzer &amp; Job Matching System</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <!-- Top Navigation Bar -->
+  <nav class="navbar navbar-expand-lg sticky-top glass-nav border-bottom">
+    <div class="container-fluid px-4">
+      <a class="navbar-brand d-flex align-items-center gap-2 fw-bold" href="#">
+        <span class="brand-icon"><i class="bi bi-cpu-fill"></i></span>
+        <span>SmartResume <span class="text-primary">AI</span></span>
+      </a>
+
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#topNav">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+
+      <div class="collapse navbar-collapse" id="topNav">
+        <ul class="nav nav-pills mx-auto my-2 my-lg-0 gap-1" id="moduleTabs" role="tablist">
+          <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="tab-home-btn" data-bs-toggle="pill" data-bs-target="#tab-home" type="button" role="tab">
+              <i class="bi bi-house-door me-1"></i> Dashboard &amp; Input
+            </button>
+          </li>
+          <li class="nav-item" role="presentation">
+            <button class="nav-link" id="tab-resume-btn" data-bs-toggle="pill" data-bs-target="#tab-resume" type="button" role="tab">
+              <i class="bi bi-person-vcard me-1"></i> Resume Analysis
+            </button>
+          </li>
+          <li class="nav-item" role="presentation">
+            <button class="nav-link" id="tab-matching-btn" data-bs-toggle="pill" data-bs-target="#tab-matching" type="button" role="tab">
+              <i class="bi bi-bullseye me-1"></i> Job Matching
+            </button>
+          </li>
+          <li class="nav-item" role="presentation">
+            <button class="nav-link" id="tab-skillgap-btn" data-bs-toggle="pill" data-bs-target="#tab-skillgap" type="button" role="tab">
+              <i class="bi bi-bar-chart-steps me-1"></i> Skill Gap &amp; Tips
+            </button>
+          </li>
+          <li class="nav-item" role="presentation">
+            <button class="nav-link" id="tab-model-btn" data-bs-toggle="pill" data-bs-target="#tab-model" type="button" role="tab">
+              <i class="bi bi-graph-up-arrow me-1"></i> ML Model Insights
+            </button>
+          </li>
+        </ul>
+
+        <div class="d-flex align-items-center gap-2">
+          <button id="themeToggleBtn" class="btn btn-outline-secondary btn-sm rounded-pill px-3" type="button" title="Toggle Light / Dark Mode">
+            <i class="bi bi-moon-stars-fill me-1" id="themeIcon"></i>
+            <span id="themeLabel">Dark Mode</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Loading Overlay -->
+  <div id="loadingOverlay" class="loading-overlay d-none">
+    <div class="loading-card text-center p-4 rounded-4 shadow-lg">
+      <div class="spinner-border text-primary mb-3" style="width: 3rem; height: 3rem;" role="status"></div>
+      <h6 class="fw-semibold mb-1" id="loadingTitle">Analyzing Resume with AI &amp; NLP...</h6>
+      <p class="text-muted small mb-0">Extracting skills, predicting category, and computing TF-IDF cosine similarity</p>
+    </div>
+  </div>
+
+  <main class="container-fluid px-4 py-4 max-w-1400">
+    <!-- Alert Banner -->
+    <div id="alertContainer" class="mb-3"></div>
+
+    <!-- Hero KPI Strip -->
+    <section class="row g-3 mb-4 fade-in-up">
+      <div class="col-6 col-lg-3">
+        <div class="card kpi-card h-100 border-0 shadow-sm">
+          <div class="card-body d-flex align-items-center justify-content-between">
+            <div>
+              <div class="text-muted small fw-medium">Predicted Category</div>
+              <div class="fs-5 fw-bold mt-1 text-truncate" id="kpiCategory" style="max-width: 190px;">Not Analyzed</div>
+            </div>
+            <div class="kpi-icon bg-primary-subtle text-primary"><i class="bi bi-tags-fill"></i></div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="card kpi-card h-100 border-0 shadow-sm">
+          <div class="card-body d-flex align-items-center justify-content-between">
+            <div>
+              <div class="text-muted small fw-medium">Extracted Skills</div>
+              <div class="fs-4 fw-bold mt-1" id="kpiSkills">0</div>
+            </div>
+            <div class="kpi-icon bg-info-subtle text-info"><i class="bi bi-stars"></i></div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="card kpi-card h-100 border-0 shadow-sm">
+          <div class="card-body d-flex align-items-center justify-content-between">
+            <div>
+              <div class="text-muted small fw-medium">Target Job Match</div>
+              <div class="fs-4 fw-bold mt-1" id="kpiMatchScore">--%</div>
+            </div>
+            <div class="kpi-icon bg-success-subtle text-success"><i class="bi bi-check2-circle"></i></div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="card kpi-card h-100 border-0 shadow-sm">
+          <div class="card-body d-flex align-items-center justify-content-between">
+            <div>
+              <div class="text-muted small fw-medium">Best Role Fit</div>
+              <div class="fs-6 fw-bold mt-1 text-truncate" id="kpiBestRole" style="max-width: 190px;">--</div>
+            </div>
+            <div class="kpi-icon bg-warning-subtle text-warning"><i class="bi bi-trophy-fill"></i></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab Contents -->
+    <div class="tab-content" id="moduleTabContent">
+      <!-- TAB 1: HOME DASHBOARD & INPUT -->
+      <div class="tab-pane fade show active" id="tab-home" role="tabpanel">
+        <div class="hero-banner p-4 rounded-4 mb-4 text-white shadow-sm">
+          <div class="row align-items-center">
+            <div class="col-lg-8">
+              <span class="badge bg-white text-primary fw-semibold mb-2 px-3 py-1 rounded-pill">
+                <i class="bi bi-lightning-charge-fill me-1"></i> NLP + TF-IDF + Scikit-learn ML
+              </span>
+              <h1 class="h3 fw-bold mb-2">AI-Powered Smart Resume Analyzer &amp; Job Matching System</h1>
+              <p class="mb-0 opacity-90 small">
+                Upload a PDF or DOCX resume (or pick a Kaggle Resume Dataset sample), paste or select a job description,
+                and get instant skill extraction, ML category prediction, TF-IDF cosine similarity scoring, multi-job ranking,
+                and personalized skill-gap recommendations.
+              </p>
+            </div>
+            <div class="col-lg-4 text-lg-end mt-3 mt-lg-0">
+              <div class="d-inline-flex flex-wrap gap-2 justify-content-lg-end">
+                <span class="badge bg-dark bg-opacity-25 px-3 py-2">PyMuPDF &amp; python-docx</span>
+                <span class="badge bg-dark bg-opacity-25 px-3 py-2">24-Class ML Classifier</span>
+                <span class="badge bg-dark bg-opacity-25 px-3 py-2">Chart.js Visuals</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <form id="analyzeForm">
+          <div class="row g-4">
+            <!-- Left Column: Resume Upload & Samples -->
+            <div class="col-lg-6">
+              <div class="card border-0 shadow-sm h-100 rounded-4">
+                <div class="card-header bg-transparent border-0 pt-4 px-4 pb-0">
+                  <div class="d-flex justify-content-between align-items-center">
+                    <h5 class="fw-bold mb-0"><i class="bi bi-file-earmark-arrow-up text-primary me-2"></i>1. Upload or Select Resume</h5>
+                    <span class="badge bg-primary-subtle text-primary">PDF / DOCX</span>
+                  </div>
+                </div>
+                <div class="card-body p-4">
+                  <!-- Drag & Drop Upload Box -->
+                  <div id="dropZone" class="drop-zone text-center p-4 rounded-4 mb-3">
+                    <i class="bi bi-cloud-arrow-up fs-1 text-primary mb-2 d-block"></i>
+                    <h6 class="fw-semibold mb-1">Drag &amp; drop your resume here</h6>
+                    <p class="text-muted small mb-2">Supports PDF and DOCX files up to 10 MB</p>
+                    <input type="file" id="resumeFileInput" name="resume_file" accept=".pdf,.docx" class="d-none" />
+                    <button type="button" id="browseFileBtn" class="btn btn-outline-primary btn-sm rounded-pill px-3">
+                      <i class="bi bi-folder2-open me-1"></i> Choose File
+                    </button>
+                    <div id="selectedFileBadge" class="mt-3 d-none">
+                      <span class="badge bg-success-subtle text-success px-3 py-2 rounded-pill">
+                        <i class="bi bi-file-earmark-check me-1"></i>
+                        <span id="selectedFileName"></span>
+                      </span>
+                    </div>
+                  </div>
+
+                  <!-- Sample Resume Selector -->
+                  <div class="mb-3">
+                    <label for="sampleResumeSelect" class="form-label fw-semibold small">
+                      Or use a Built-in / Kaggle Dataset Sample Resume
+                    </label>
+                    <div class="input-group">
+                      <select id="sampleResumeSelect" class="form-select">
+                        <option value="">-- Select a sample resume --</option>
+                      </select>
+                      <button type="button" id="quickSampleResumeBtn" class="btn btn-outline-secondary" title="Load Python & ML Sample">
+                        <i class="bi bi-magic me-1"></i> Quick Sample
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- Optional Paste Resume Text -->
+                  <div>
+                    <a class="small text-decoration-none fw-medium" data-bs-toggle="collapse" href="#pasteResumeCollapse">
+                      <i class="bi bi-textarea-t me-1"></i> Or paste resume text directly (optional)
+                    </a>
+                    <div class="collapse mt-2" id="pasteResumeCollapse">
+                      <textarea id="resumeTextInput" class="form-control form-control-sm" rows="4"
+                        placeholder="Paste raw resume text here if not uploading a PDF/DOCX file..."></textarea>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Column: Job Description Input -->
+            <div class="col-lg-6">
+              <div class="card border-0 shadow-sm h-100 rounded-4">
+                <div class="card-header bg-transparent border-0 pt-4 px-4 pb-0">
+                  <div class="d-flex justify-content-between align-items-center">
+                    <h5 class="fw-bold mb-0"><i class="bi bi-briefcase text-primary me-2"></i>2. Target Job Description</h5>
+                    <span class="badge bg-info-subtle text-info">TF-IDF Matching</span>
+                  </div>
+                </div>
+                <div class="card-body p-4">
+                  <div class="mb-3">
+                    <label class="form-label fw-semibold small">Sample Job Descriptions</label>
+                    <div id="sampleJobButtons" class="d-flex flex-wrap gap-2"></div>
+                  </div>
+
+                  <div class="mb-3">
+                    <label for="jobTitleInput" class="form-label fw-semibold small">Job Role / Title</label>
+                    <input type="text" id="jobTitleInput" class="form-control"
+                      placeholder="e.g., Python Backend Developer" />
+                  </div>
+
+                  <div class="mb-3">
+                    <label for="jobDescriptionInput" class="form-label fw-semibold small">
+                      Job Description &amp; Required Skills
+                    </label>
+                    <textarea id="jobDescriptionInput" class="form-control" rows="6"
+                      placeholder="Paste or edit the job description here (required skills, tools, responsibilities)..."></textarea>
+                  </div>
+
+                  <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" id="compareAllJobsSwitch" checked />
+                    <label class="form-check-label small" for="compareAllJobsSwitch">
+                      Also rank this resume against all sample job roles automatically
+                    </label>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="d-flex flex-wrap justify-content-center gap-3 mt-4">
+            <button type="submit" id="analyzeBtn" class="btn btn-primary btn-lg rounded-pill px-5 shadow-sm">
+              <i class="bi bi-cpu me-2"></i> Analyse Resume &amp; Match Job
+            </button>
+            <button type="button" id="resetBtn" class="btn btn-outline-secondary btn-lg rounded-pill px-4">
+              <i class="bi bi-arrow-counterclockwise me-2"></i> Reset
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- TAB 2: RESUME ANALYSIS -->
+      <div class="tab-pane fade" id="tab-resume" role="tabpanel">
+        <div id="resumeEmptyState" class="empty-state text-center py-5">
+          <i class="bi bi-file-earmark-person fs-1 text-muted mb-2 d-block"></i>
+          <h5>No Resume Analyzed Yet</h5>
+          <p class="text-muted small">Upload a PDF/DOCX resume or choose a sample in the Dashboard tab and click Analyse.</p>
+        </div>
+
+        <div id="resumeResultContent" class="d-none fade-in-up">
+          <div class="row g-4 mb-4">
+            <!-- Candidate Profile Card -->
+            <div class="col-lg-5">
+              <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-body p-4">
+                  <div class="d-flex align-items-center gap-3 mb-3">
+                    <div class="avatar-circle"><i class="bi bi-person-fill"></i></div>
+                    <div>
+                      <h4 class="fw-bold mb-0" id="candName">Candidate</h4>
+                      <span class="text-muted small" id="candFilename">resume.pdf</span>
+                    </div>
+                  </div>
+
+                  <div class="mb-3">
+                    <span class="badge bg-primary fs-6 px-3 py-2 rounded-pill" id="predCategoryBadge">CATEGORY</span>
+                    <span class="badge bg-primary-subtle text-primary ms-1 px-2 py-2 rounded-pill" id="predConfidenceBadge">0% confidence</span>
+                  </div>
+
+                  <ul class="list-unstyled small mb-3 contact-list">
+                    <li class="mb-2"><i class="bi bi-envelope text-primary me-2"></i><strong>Email:</strong> <span id="candEmail">Not found</span></li>
+                    <li class="mb-2"><i class="bi bi-telephone text-primary me-2"></i><strong>Phone:</strong> <span id="candPhone">Not found</span></li>
+                    <li class="mb-2"><i class="bi bi-linkedin text-primary me-2"></i><strong>LinkedIn:</strong> <span id="candLinkedin">Not found</span></li>
+                    <li class="mb-2"><i class="bi bi-github text-primary me-2"></i><strong>GitHub:</strong> <span id="candGithub">Not found</span></li>
+                    <li class="mb-2"><i class="bi bi-briefcase text-primary me-2"></i><strong>Experience:</strong> <span id="candExperience">Not specified</span></li>
+                  </ul>
+
+                  <div class="p-3 rounded-3 bg-body-tertiary small mb-3">
+                    <div class="fw-semibold mb-1"><i class="bi bi-journal-text me-1"></i> Resume Analysis Summary</div>
+                    <p class="mb-0 text-muted" id="candSummary"></p>
+                  </div>
+
+                  <div class="d-flex gap-3 text-center">
+                    <div class="flex-fill p-2 rounded-3 bg-body-tertiary">
+                      <div class="fw-bold fs-5" id="nlpRawWords">0</div>
+                      <div class="text-muted xsmall">Words</div>
+                    </div>
+                    <div class="flex-fill p-2 rounded-3 bg-body-tertiary">
+                      <div class="fw-bold fs-5" id="nlpUniqueTokens">0</div>
+                      <div class="text-muted xsmall">Unique NLP Tokens</div>
+                    </div>
+                    <div class="flex-fill p-2 rounded-3 bg-body-tertiary">
+                      <div class="fw-bold fs-5" id="nlpSentences">0</div>
+                      <div class="text-muted xsmall">Sentences</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Predicted Category Probabilities & Education/Exp -->
+            <div class="col-lg-7">
+              <div class="card border-0 shadow-sm rounded-4 mb-4">
+                <div class="card-body p-4">
+                  <h6 class="fw-bold mb-3"><i class="bi bi-diagram-3 text-primary me-2"></i>ML Category Classification Confidence (Top 5)</h6>
+                  <div class="chart-box-sm">
+                    <canvas id="categoryChart"></canvas>
+                  </div>
+                </div>
+              </div>
+
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <div class="card border-0 shadow-sm rounded-4 h-100">
+                    <div class="card-body p-3">
+                      <h6 class="fw-bold mb-2"><i class="bi bi-mortarboard text-primary me-2"></i>Education</h6>
+                      <ul id="candEducationList" class="small mb-0 ps-3"></ul>
+                    </div>
+                  </div>
+                </div>
+                <div class="col-md-6">
+                  <div class="card border-0 shadow-sm rounded-4 h-100">
+                    <div class="card-body p-3">
+                      <h6 class="fw-bold mb-2"><i class="bi bi-clock-history text-primary me-2"></i>Experience Highlights</h6>
+                      <ul id="candExpHighlights" class="small mb-0 ps-3"></ul>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Extracted Skills & Keywords -->
+          <div class="card border-0 shadow-sm rounded-4 mb-4">
+            <div class="card-body p-4">
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0"><i class="bi bi-code-square text-primary me-2"></i>Extracted Technical &amp; Professional Skills</h5>
+                <span class="badge bg-primary-subtle text-primary" id="totalSkillsBadge">0 Skills</span>
+              </div>
+              <div id="categorizedSkillsContainer" class="row g-3"></div>
+              <hr class="my-3" />
+              <div>
+                <span class="small fw-semibold me-2"><i class="bi bi-key text-primary me-1"></i>Top NLP Keywords:</span>
+                <span id="topKeywordsContainer" class="d-inline-flex flex-wrap gap-1"></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Complete Extracted Resume Text Viewer -->
+          <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-body p-4">
+              <div class="d-flex justify-content-between align-items-center">
+                <h6 class="fw-bold mb-0"><i class="bi bi-file-text text-primary me-2"></i>Complete Extracted Resume Text</h6>
+                <button class="btn btn-sm btn-outline-primary rounded-pill" type="button" data-bs-toggle="collapse" data-bs-target="#rawTextCollapse">
+                  <i class="bi bi-eye me-1"></i> Toggle Full Text
+                </button>
+              </div>
+              <div class="collapse mt-3" id="rawTextCollapse">
+                <pre id="rawResumeTextBox" class="raw-text-box p-3 rounded-3 mb-0"></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: JOB MATCHING & MULTI-JOB RANKING -->
+      <div class="tab-pane fade" id="tab-matching" role="tabpanel">
+        <div id="matchingEmptyState" class="empty-state text-center py-5">
+          <i class="bi bi-bullseye fs-1 text-muted mb-2 d-block"></i>
+          <h5>No Job Matching Results Yet</h5>
+          <p class="text-muted small">Analyze a resume with a job description to see TF-IDF cosine similarity and ranked matches.</p>
+        </div>
+
+        <div id="matchingResultContent" class="d-none fade-in-up">
+          <!-- Score Cards -->
+          <div class="row g-3 mb-4" id="singleMatchSection">
+            <div class="col-md-4">
+              <div class="card border-0 shadow-sm rounded-4 text-center p-4 h-100 match-highlight-card">
+                <div class="text-muted small fw-semibold mb-1">Overall Job Match</div>
+                <div class="display-5 fw-bold text-primary" id="matchOverallPct">0%</div>
+                <div class="progress mt-3" style="height: 8px;">
+                  <div id="matchOverallBar" class="progress-bar bg-primary" style="width: 0%"></div>
+                </div>
+                <div class="small text-muted mt-2" id="matchJobTitleLabel">Target Role</div>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="card border-0 shadow-sm rounded-4 text-center p-4 h-100">
+                <div class="text-muted small fw-semibold mb-1">TF-IDF Cosine Similarity</div>
+                <div class="display-5 fw-bold text-info" id="matchCosineScore">0.000</div>
+                <div class="small text-muted mt-2">Raw Vector Similarity: <strong id="matchCosinePct">0%</strong></div>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="card border-0 shadow-sm rounded-4 text-center p-4 h-100">
+                <div class="text-muted small fw-semibold mb-1">Required Skill Coverage</div>
+                <div class="display-5 fw-bold text-success" id="matchSkillPct">0%</div>
+                <div class="small text-muted mt-2" id="matchSkillRatio">0 / 0 required skills matched</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Match Explanation Card -->
+          <div class="card border-0 shadow-sm rounded-4 mb-4" id="matchExplanationCard">
+            <div class="card-body p-4">
+              <h5 class="fw-bold mb-2"><i class="bi bi-chat-square-quote text-primary me-2"></i>Why This Job Matches (Performance Summary)</h5>
+              <p class="mb-3" id="matchExplanationText"></p>
+              <div class="d-flex flex-wrap align-items-center gap-2">
+                <span class="small fw-semibold"><i class="bi bi-intersect text-primary me-1"></i>Top Shared TF-IDF Terms:</span>
+                <span id="sharedTermsBadges" class="d-inline-flex flex-wrap gap-1"></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Multi-Job Comparison & Ranking -->
+          <div class="row g-4 mb-4">
+            <div class="col-lg-7">
+              <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-body p-4">
+                  <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold mb-0"><i class="bi bi-trophy text-warning me-2"></i>Ranked Job Opportunities</h5>
+                    <span class="badge bg-success-subtle text-success" id="bestMatchBadge">Best Fit</span>
+                  </div>
+                  <div class="table-responsive">
+                    <table class="table table-hover align-middle small mb-0">
+                      <thead>
+                        <tr>
+                          <th>Rank</th>
+                          <th>Job Role</th>
+                          <th>Overall Match</th>
+                          <th>Cosine Sim</th>
+                          <th>Skills</th>
+                        </tr>
+                      </thead>
+                      <tbody id="rankedJobsTableBody"></tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="col-lg-5">
+              <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-body p-4">
+                  <h6 class="fw-bold mb-3"><i class="bi bi-bar-chart-fill text-primary me-2"></i>Job Match Comparison Chart</h6>
+                  <div class="chart-box-md">
+                    <canvas id="jobRankingChart"></canvas>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Custom Multi-Job Comparison Builder -->
+          <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-body p-4">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="fw-bold mb-0"><i class="bi bi-plus-circle text-primary me-2"></i>Compare Against Multiple Custom Job Descriptions</h6>
+                <button type="button" id="addCustomJdBtn" class="btn btn-sm btn-outline-primary rounded-pill">
+                  <i class="bi bi-plus-lg me-1"></i> Add Job Slot
+                </button>
+              </div>
+              <p class="text-muted small mb-3">Add multiple job descriptions below to rank them specifically against the currently analyzed resume.</p>
+              <div id="customJdList" class="row g-3 mb-3"></div>
+              <button type="button" id="runCustomRankBtn" class="btn btn-primary btn-sm rounded-pill px-4">
+                <i class="bi bi-sort-down me-1"></i> Rank Custom Jobs
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: SKILL GAP & RECOMMENDATIONS -->
+      <div class="tab-pane fade" id="tab-skillgap" role="tabpanel">
+        <div id="skillGapEmptyState" class="empty-state text-center py-5">
+          <i class="bi bi-bar-chart-steps fs-1 text-muted mb-2 d-block"></i>
+          <h5>No Skill Gap Analysis Yet</h5>
+          <p class="text-muted small">Analyze a resume together with a job description to see matched, missing, and recommended skills.</p>
+        </div>
+
+        <div id="skillGapResultContent" class="d-none fade-in-up">
+          <!-- Green / Red / Blue Skill Buckets -->
+          <div class="row g-4 mb-4">
+            <div class="col-md-4">
+              <div class="card border-0 shadow-sm rounded-4 h-100 skill-card-green">
+                <div class="card-body p-4">
+                  <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="fw-bold text-success mb-0"><i class="bi bi-check-circle-fill me-2"></i>Matching Skills</h6>
+                    <span class="badge bg-success" id="matchedCountBadge">0</span>
+                  </div>
+                  <div id="matchedSkillsBadges" class="d-flex flex-wrap gap-2"></div>
+                </div>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="card border-0 shadow-sm rounded-4 h-100 skill-card-red">
+                <div class="card-body p-4">
+                  <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="fw-bold text-danger mb-0"><i class="bi bi-x-circle-fill me-2"></i>Missing Skills</h6>
+                    <span class="badge bg-danger" id="missingCountBadge">0</span>
+                  </div>
+                  <div id="missingSkillsBadges" class="d-flex flex-wrap gap-2"></div>
+                </div>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="card border-0 shadow-sm rounded-4 h-100 skill-card-blue">
+                <div class="card-body p-4">
+                  <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="fw-bold text-primary mb-0"><i class="bi bi-lightbulb-fill me-2"></i>Recommended Skills</h6>
+                    <span class="badge bg-primary" id="recommendedCountBadge">0</span>
+                  </div>
+                  <div id="recommendedSkillsBadges" class="d-flex flex-wrap gap-2"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Skill Gap Chart & Profile Completeness -->
+          <div class="row g-4 mb-4">
+            <div class="col-lg-6">
+              <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-body p-4">
+                  <h6 class="fw-bold mb-3"><i class="bi bi-pie-chart-fill text-primary me-2"></i>Skill Gap Analysis Chart</h6>
+                  <div class="chart-box-md">
+                    <canvas id="skillGapChart"></canvas>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="col-lg-6">
+              <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-body p-4">
+                  <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h6 class="fw-bold mb-0"><i class="bi bi-shield-check text-primary me-2"></i>Resume Completeness Score</h6>
+                    <span class="fw-bold text-primary fs-5" id="completenessPctLabel">0%</span>
+                  </div>
+                  <div class="progress mb-3" style="height: 10px;">
+                    <div id="completenessBar" class="progress-bar bg-success" style="width: 0%"></div>
+                  </div>
+                  <div id="completenessChecklist" class="row g-2 small mb-3"></div>
+
+                  <h6 class="fw-bold small text-success mt-3"><i class="bi bi-hand-thumbs-up me-1"></i>Key Strengths</h6>
+                  <ul id="strengthsList" class="small mb-2 ps-3"></ul>
+
+                  <h6 class="fw-bold small text-danger mt-2"><i class="bi bi-exclamation-triangle me-1"></i>Areas for Improvement</h6>
+                  <ul id="improvementsList" class="small mb-0 ps-3"></ul>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Profile Improvement Recommendations -->
+          <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-body p-4">
+              <h5 class="fw-bold mb-3"><i class="bi bi-rocket-takeoff text-primary me-2"></i>Actionable Profile &amp; Resume Recommendations</h5>
+              <ul id="tipsList" class="list-group list-group-flush small"></ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 5: ML MODEL INSIGHTS -->
+      <div class="tab-pane fade" id="tab-model" role="tabpanel">
+        <div class="row g-3 mb-4">
+          <div class="col-6 col-lg-3">
+            <div class="card border-0 shadow-sm rounded-4 p-3">
+              <div class="text-muted small">Best Classifier</div>
+              <div class="fs-6 fw-bold mt-1" id="modelBestName">Loading...</div>
+            </div>
+          </div>
+          <div class="col-6 col-lg-3">
+            <div class="card border-0 shadow-sm rounded-4 p-3">
+              <div class="text-muted small">Test Accuracy</div>
+              <div class="fs-4 fw-bold text-success mt-1" id="modelAccuracy">--%</div>
+            </div>
+          </div>
+          <div class="col-6 col-lg-3">
+            <div class="card border-0 shadow-sm rounded-4 p-3">
+              <div class="text-muted small">Weighted F1-Score</div>
+              <div class="fs-4 fw-bold text-primary mt-1" id="modelF1">--%</div>
+            </div>
+          </div>
+          <div class="col-6 col-lg-3">
+            <div class="card border-0 shadow-sm rounded-4 p-3">
+              <div class="text-muted small">Dataset Size</div>
+              <div class="fs-5 fw-bold mt-1" id="modelDatasetSize">-- resumes</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="row g-4 mb-4">
+          <div class="col-lg-6">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+              <div class="card-body p-4">
+                <h6 class="fw-bold mb-3"><i class="bi bi-sliders text-primary me-2"></i>Classifier Comparison (80/20 Stratified Split)</h6>
+                <div class="chart-box-md">
+                  <canvas id="modelComparisonChart"></canvas>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="col-lg-6">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+              <div class="card-body p-4">
+                <h6 class="fw-bold mb-3"><i class="bi bi-collection text-primary me-2"></i>Kaggle Dataset Distribution (24 Categories)</h6>
+                <div class="chart-box-md">
+                  <canvas id="datasetDistChart"></canvas>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card border-0 shadow-sm rounded-4">
+          <div class="card-body p-4">
+            <h6 class="fw-bold mb-3"><i class="bi bi-table text-primary me-2"></i>Per-Category Evaluation Report (Precision, Recall, F1-Score)</h6>
+            <div class="table-responsive" style="max-height: 360px;">
+              <table class="table table-sm table-striped align-middle small mb-0">
+                <thead class="sticky-top bg-body">
+                  <tr>
+                    <th>Category</th>
+                    <th>Precision</th>
+                    <th>Recall</th>
+                    <th>F1-Score</th>
+                    <th>Test Support</th>
+                  </tr>
+                </thead>
+                <tbody id="perClassReportBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="text-center text-muted small py-4 border-top mt-5">
+    AI-Powered Smart Resume Analyzer &amp; Job Matching System &middot; Python &middot; Flask &middot; Scikit-learn &middot; NLTK &middot; PyMuPDF &middot; Bootstrap 5
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
